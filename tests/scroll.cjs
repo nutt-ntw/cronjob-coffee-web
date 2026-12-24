@@ -13,7 +13,7 @@ const storyAt = (h, reduced) => Math.round(h * Number(heights.at(reduced ? -1 : 
 const noop = () => {};
 
 function browser({ fps, reduced }, start = 0, h = height, width = 1320, hash = '') {
-  const dt = 1000 / fps, frames = new Map(), nodes = new Map(), listeners = {};
+  const dt = 1000 / fps, frames = new Map(), timers = new Map(), nodes = new Map(), listeners = {};
   let now = 1000, id = 0, y = start, pending = false, writes = 0, shape = 0;
   let story = storyAt(h, reduced), renders = 0, measure;
   function listen(type, fn) { (listeners[type] ??= []).push(fn); }
@@ -76,6 +76,8 @@ function browser({ fps, reduced }, start = 0, h = height, width = 1320, hash = '
     ResizeObserver: class { constructor(fn) { measure = fn; } observe() {} },
     requestAnimationFrame(fn) { frames.set(++id, fn); return id; },
     cancelAnimationFrame: key => frames.delete(key),
+    setTimeout(fn, delay) { timers.set(++id, {fn, at:now+delay}); return id; },
+    clearTimeout: key => timers.delete(key),
     get scrollY() { return y; },
     scrollTo(x, top) { writes++; move(typeof x === 'object' ? x.top : top); },
     coffeeSound: { tick: noop, enter: noop, morph: noop },
@@ -100,6 +102,9 @@ function browser({ fps, reduced }, start = 0, h = height, width = 1320, hash = '
     while (now < end - 1e-6) {
       now += dt;
       if (pending) { pending = false; fire('scroll'); }
+      for (const [key, timer] of timers) {
+        if (now >= timer.at) { timers.delete(key); timer.fn(); }
+      }
       for (const [key, fn] of [...frames]) if (frames.delete(key)) fn(now);
       if (sample) sample(y, shape);
     }
@@ -256,6 +261,7 @@ function suite(fps, reduced = false) {
       if (expected >= latte) checkStoryLanding(page, expected >= story);
       if (!expected || expected >= bean) {
         const toys = page.node('.winter').style;
+        assert.equal(page.node('.winter').inert, !!expected, 'snowman interactive outside the home scene');
         assert.equal(toys.visibility, expected ? 'hidden' : 'visible', 'holiday decorations on wrong scene');
         assert.equal(Number(toys.opacity), expected ? 0 : 1, 'holiday decorations left mid-transition');
       }
@@ -286,6 +292,20 @@ function suite(fps, reduced = false) {
       if (reduced) assert.ok(morph.every(Number.isInteger), 'animated in reduced motion');
       else { checkMotion(scroll, fps); checkMotion(morph, fps); }
     }, to);
+  }
+  for (const scroll of [false, true]) {
+    test(scroll ? 'leave while greeting' : 'greet twice', 0, p => {
+      const toy = p.node('.snowman'), events = [];
+      toy.classList.add = name => events.push('+' + name);
+      toy.classList.remove = name => events.push('-' + name);
+      toy.onclick();
+      p.wait(100);
+      toy.onclick();
+      assert.deepEqual(events, ['+happy'], 'repeat tap restarted the greeting');
+      if (scroll) p.wheel(24);
+      p.wait(scroll ? 1100 : 1500);
+      assert.deepEqual(events, ['+happy', '-happy'], 'greeting did not reset');
+    }, scroll ? bean : 0);
   }
   test('reverse swipe', grind, p => p.wheel(-24), bean);
   test('return home', bean, p => p.wheel(-24), 0);

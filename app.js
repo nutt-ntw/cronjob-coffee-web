@@ -54,6 +54,7 @@
   const cards=$('.cards'), selector=$('.selector'), rail=$('.rail'), labLink=$('.links a');
   const visual=$('.visual'), hardware=$('.hardware'), portal=$('.porthole'), sun=$('.sun');
   const winter=$('.winter'), snow=$('#snowfall'), snowfall=window.createSnowfall(snow);
+  const snowman=$('.snowman');
   const lens=$('.lens'), glass=$('.glass');
   const screen=$('.crt'), sculpture=$('#sculpture');
   const story=$('.story'), figure=$('.story figure'), shot=$('.shot'), photo=$('.story img');
@@ -73,6 +74,19 @@
   // The image and particle canvas share the centre of the glass on the product.
   const crt={x:.4735,y:.2455,width:.376};
   const handoffStart=.14, handoffEnd=.265, labAt=.548;
+  // A native button keeps keyboard activation separate from Enter-to-brew.
+  let greeting=0;
+  function rest(){
+    clearTimeout(greeting);
+    greeting=0;
+    snowman.classList.remove('happy');
+  }
+  snowman.onclick=()=>{
+    if(position>.02 || winter.inert || greeting)return;
+    snowman.classList.add('happy');
+    // Reduced motion shows a still smile and heart for the same interval.
+    greeting=setTimeout(rest,1450);
+  };
   $('#year').textContent=new Date().getFullYear();
   audio.onclick=()=>{
     const active=sound.enable(!sound.enabled);
@@ -371,7 +385,6 @@
     viewportHeight=window.innerHeight;
     const maxY=document.documentElement.scrollHeight-viewportHeight;
     h=stage.clientHeight;
-    snowfall.resize(stage.clientWidth,h);
     range=Math.max(1,journey.offsetHeight-h);
     unit=range/total;
     stops=[0,...scenes.map((_,i)=>(first+i)*unit),
@@ -402,6 +415,7 @@
     // never participate in geometry reads, even during a resize.
     const origin=visual.getBoundingClientRect();
     box={left:origin.left,top:origin.top-stage.getBoundingClientRect().top,width:origin.width};
+    snowfall.resize(stage.clientWidth,h,box);
     const rect=figure.getBoundingClientRect();
     const w=rect.width, height=rect.height||figure.offsetHeight;
     frame={w,height,diameter:Math.min(w,height),
@@ -537,6 +551,9 @@
     // The foreground toys leave the frame on the same camera path as the
     // machine. Drive this from progress so even a reversed swipe stays in sync.
     const exit=smooth(.01,.26,p);
+    // Keep the current pose through the fade, then retire the button.
+    if(winter.inert!==(exit===1))winter.inert=exit===1;
+    if(winter.inert && greeting)rest();
     winter.style.opacity=1-exit;
     winter.style.visibility=exit===1?'hidden':'visible';
     winter.style.transform=exit?'scale('+(1+.46*exit)+')':'none';
@@ -683,7 +700,7 @@
     // The page reads and scrolls natively after the last drink. Do not keep
     // painting an offscreen canvas; scroll/navigation will request a frame.
     if(landed && !glide && !gesture && !pendingBrew)return;
-    if(lastStory<.31)snowfall.render(now,still);
+    if(lastStory<.31)snowfall.render(now,still,1-smooth(0,.26,position/first));
     mx=still?0:mix(mx,tx,1-Math.exp(-dt*8));
     my=still?0:mix(my,ty,1-Math.exp(-dt*8));
     if(still?!inLab:position<first*handoffEnd){

@@ -18,7 +18,7 @@ page = page.replace('<link rel="stylesheet" href="style.css">',()=>'<style>\n'+c
     bundle.push(read(name));
     return '';
   })
-  .replace(/src="(assets\/[\w-]+\.webp)"/g,(_,name)=>'src="'+data(name,'image/webp')+'"')
+  .replace(/(src|href)="(assets\/[\w-]+\.webp)"/g,(_,attr,name)=>attr+'="'+data(name,'image/webp')+'"')
   .replace('assets/icon.svg',()=>data('assets/icon.svg','image/svg+xml'))
   .replace('</body>',()=>'<script>\n'+bundle.join('\n')+'\n</script>\n<!--\n'+licenses+'\n-->\n</body>');
 if (/(?:src|href)="(?!#|data:)|url\(assets\//.test(page)) throw new Error('Unbundled asset');
