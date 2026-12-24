@@ -309,6 +309,31 @@ function suite(fps, reduced = false) {
       assert.equal(events.length, scroll ? 2 : 3, 'wrong interactivity after reset');
     }, scroll ? bean : 0);
   }
+  if (!reduced) {
+    test('only the tree finale cues one jump', 0, p => {
+      const snowman = p.node('.snowman'), events = [];
+      snowman.classList.add = name => events.push('+' + name);
+      snowman.classList.remove = name => events.push('-' + name);
+      const star = animationName => p.node('.starlight').onanimationstart({animationName});
+      star('star-glow');
+      p.node('.pine').onclick();
+      p.wait(1140);
+      assert.deepEqual(events, [], 'jumped before the star lit up');
+      star('crown');
+      snowman.onclick();
+      assert.deepEqual(events, ['+happy'], 'tap interrupted the jump');
+      p.wait(1500);
+      star('star-glow');
+      assert.deepEqual(events, ['+happy', '-happy'], 'ambient glow triggered a jump');
+    }, 0);
+    test('leave before the tree finale', 0, p => {
+      p.node('.snowman').classList.add = () => assert.fail('jumped away from home');
+      p.node('.pine').onclick();
+      p.wheel(24);
+      p.wait(1100);
+      p.node('.starlight').onanimationstart({animationName:'crown'});
+    }, bean);
+  }
   test('reverse swipe', grind, p => p.wheel(-24), bean);
   test('return home', bean, p => p.wheel(-24), 0);
   test('one pixel', 0, p => p.wheel(1), 0);

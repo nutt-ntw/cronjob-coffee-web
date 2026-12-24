@@ -73,8 +73,7 @@
   // The image and particle canvas share the centre of the glass on the product.
   const crt={x:.4735,y:.2455,width:.376};
   const handoffStart=.14, handoffEnd=.265, labAt=.548;
-  // Each decoration can play independently. Timers also reset the still
-  // highlights used for reduced motion, where animationend never fires.
+  // Timers also reset the still highlights shown with reduced motion.
   function winterAction(button,effect,duration){
     let timer=0;
     function reset(){
@@ -83,15 +82,20 @@
       timer=0;
       button.classList.remove(effect);
     }
-    button.onclick=()=>{
-      if(position>.02 || winter.inert || timer)return;
+    function play(){
+      if(position>.02 || winter.inert || receipt.open || timer)return;
       button.classList.add(effect);
       timer=setTimeout(reset,duration);
-    };
-    return reset;
+    }
+    button.onclick=play;
+    return {play,reset};
   }
-  const resetSnowman=winterAction($('.snowman'),'happy',1450);
-  const resetTree=winterAction($('.pine'),'lit',2550);
+  const snowman=winterAction($('.snowman'),'happy',1450);
+  const tree=winterAction($('.pine'),'lit',2550);
+  // Follow the actual star flare, including any pause, without a second clock.
+  $('.starlight').onanimationstart=event=>{
+    if(event.animationName==='crown')snowman.play();
+  };
   $('#year').textContent=new Date().getFullYear();
   audio.onclick=()=>{
     const active=sound.enable(!sound.enabled);
@@ -559,7 +563,7 @@
     // Keep the current pose through the fade, then retire both buttons.
     if(winter.inert!==(exit===1)){
       winter.inert=exit===1;
-      if(winter.inert){resetSnowman();resetTree()}
+      if(winter.inert){snowman.reset();tree.reset()}
     }
     winter.style.opacity=1-exit;
     winter.style.visibility=exit===1?'hidden':'visible';

@@ -175,7 +175,8 @@ h1 span,.slide h2 span{display:block;white-space:nowrap}
 .pine.lit .starlight{animation:crown 1.38s ease-in-out 1.14s both}
 @keyframes crown{
   0%,100%{opacity:.14;transform:none}
-  27%{opacity:.97;transform:scale(1.65)}
+  /* Allow one frame for the greeting, then peak with the hop at 0.30s. */
+  23%{opacity:.97;transform:scale(1.65)}
   53%{opacity:.52;transform:scale(1.1)}
   69%{opacity:.8;transform:scale(1.35)}
 }
@@ -207,9 +208,9 @@ h1 span,.slide h2 span{display:block;white-space:nowrap}
 .plush{width:100%;height:100%;overflow:visible;transform-origin:41% 97%}
 .head{transform-origin:303px 397px}
 .smile,.pixel-heart{opacity:0}
-.pixel-heart{position:absolute;right:6%;top:-3%;width:17%;color:var(--fire)}
+.pixel-heart{position:absolute;right:4%;top:-14%;width:17%;color:var(--fire)}
 
-/* The scarf stays put when the snowman looks up. Save the hop for a tap. */
+/* The scarf stays put when the snowman looks up. */
 .winter:not([inert]) .head{animation:peek 10s var(--ease) .45s infinite}
 .winter:not([inert]) .smile{animation:blink 10s ease .45s infinite}
 @keyframes peek{
@@ -247,8 +248,8 @@ h1 span,.slide h2 span{display:block;white-space:nowrap}
 @keyframes tilt{0%,100%{transform:none}22%{transform:rotate(5deg)}47%,63%{transform:rotate(-10deg)}}
 @keyframes grin{0%,12%,83%,100%{opacity:0}18%,76%{opacity:1}}
 @keyframes send-heart{
-  0%,14%{opacity:0;transform:translate(-50%,60%) scale(.5)}
-  30%{opacity:1;transform:translate(-24%,-10%)}
+  0%,9%{opacity:0;transform:translate(-40%,45%) scale(.5)}
+  22%{opacity:1;transform:translate(-20%,-10%)}
   70%{opacity:1}
   100%{opacity:0;transform:translate(4%,-120%)}
 }
@@ -256,7 +257,7 @@ body:has(dialog[open]) .snowman :is(.head,.smile){animation-play-state:paused}
 @media (prefers-reduced-motion:reduce){
   .pine.lit .starlight,.pine.lit .twinkle{opacity:.9}
   .pine.lit .lights use{transform:scale(1.2)}
-  .snowman.happy :is(.smile,.pixel-heart){opacity:1}
+  :is(.snowman.happy,.pine.lit + .snowman) :is(.smile,.pixel-heart){opacity:1}
 }
 .lens{clip-path:circle(65% at 50% 50%);isolation:isolate}
 .hardware{transform-origin:47.35% 24.55%}
