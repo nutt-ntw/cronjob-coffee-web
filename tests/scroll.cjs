@@ -293,18 +293,20 @@ function suite(fps, reduced = false) {
       else { checkMotion(scroll, fps); checkMotion(morph, fps); }
     }, to);
   }
-  for (const scroll of [false, true]) {
-    test(scroll ? 'leave while greeting' : 'greet twice', 0, p => {
-      const toy = p.node('.snowman'), events = [];
+  for (const [sel,effect,duration] of [['.snowman','happy',1450],['.pine','lit',2550]]) {
+    for (const scroll of [false, true]) test(sel + (scroll ? ' leave mid-animation' : ' tap twice'), 0, p => {
+      const toy = p.node(sel), events = [];
       toy.classList.add = name => events.push('+' + name);
       toy.classList.remove = name => events.push('-' + name);
       toy.onclick();
       p.wait(100);
       toy.onclick();
-      assert.deepEqual(events, ['+happy'], 'repeat tap restarted the greeting');
+      assert.deepEqual(events, ['+' + effect], 'repeat tap restarted the effect');
       if (scroll) p.wheel(24);
-      p.wait(scroll ? 1100 : 1500);
-      assert.deepEqual(events, ['+happy', '-happy'], 'greeting did not reset');
+      p.wait(scroll ? 1100 : duration);
+      assert.deepEqual(events, ['+' + effect, '-' + effect], 'effect did not reset');
+      toy.onclick();
+      assert.equal(events.length, scroll ? 2 : 3, 'wrong interactivity after reset');
     }, scroll ? bean : 0);
   }
   test('reverse swipe', grind, p => p.wheel(-24), bean);

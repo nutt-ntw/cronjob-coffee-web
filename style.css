@@ -136,37 +136,74 @@ h1 span,.slide h2 span{display:block;white-space:nowrap}
   position:absolute;inset:0;transform-origin:47.35% 24.55%;pointer-events:none;
   background:radial-gradient(ellipse 9% 1.8% at 10.5% 93%,#2b231a52,transparent)
 }
-.pine{position:absolute;width:31%;height:auto;left:-5%;bottom:4.4%;overflow:visible;user-select:none}
+.winter button{
+  position:absolute;pointer-events:auto;user-select:none;touch-action:pan-y pinch-zoom;
+  /* Centering a control low on a sticky stage must not advance the story. */
+  scroll-margin-block-start:66svh
+}
+.winter button svg{pointer-events:none}
+.pine{width:31%;aspect-ratio:2/3;left:-5%;bottom:4.4%;border-radius:50% 50% 20% 20% / 65% 65% 15% 15%}
+.pine svg{width:100%;height:100%;overflow:visible}
 /* Keep a little warmth between peaks. Only the reflections move on the star. */
-.lights{opacity:.65;animation:fairy-lights 3.2s ease-in-out infinite}
-.lights + .lights{animation-duration:3.9s;animation-delay:-1.7s}
-.lights + .lights + .lights{animation-duration:2.9s;animation-delay:-2.35s}
+.lights{--rest:.32;opacity:.65;animation:fairy-lights 3.2s ease-in-out infinite}
+.lights + .lights{--rest:.96;animation-duration:3.9s;animation-delay:-1.7s}
+.lights + .lights + .lights{--rest:.48;animation-duration:2.9s;animation-delay:-2.35s}
 @keyframes fairy-lights{0%,100%{opacity:.32}48%{opacity:.98}}
-.starlight{opacity:.25;animation:star-glow 5.6s ease-in-out infinite}
+/* Leave a quiet beat between the tap finale and the next ambient glint. */
+.starlight{opacity:.25;transform-box:fill-box;transform-origin:center;animation:star-glow 5.6s ease-in-out -2.55s infinite}
 .twinkle{
   opacity:0;transform-box:fill-box;transform-origin:center;
-  animation:star-glint 5.6s ease-in-out .1s infinite
+  animation:star-glint 5.6s ease-in-out -2.45s infinite
 }
-.twinkle.echo{animation-delay:.34s}
+.twinkle.echo{animation-delay:-2.21s}
 @keyframes star-glow{0%,24%,100%{opacity:.14}9%{opacity:.54}}
 @keyframes star-glint{
   0%,16%,100%{opacity:0;transform:rotate(-16deg) scale(.2)}
   5%{opacity:1;transform:rotate(0) scale(1)}
   15%{opacity:0;transform:rotate(18deg) scale(.2)}
 }
+/* Follow the garland up the tree, then scatter glints around the star. */
+.star-burst use{opacity:0}
+.pine.lit .lights{animation:none;opacity:1}
+.pine.lit .lights use{animation:light-up 1.05s ease-in-out calc(var(--step) * .13s) both}
+@keyframes light-up{
+  0%{opacity:.14;transform:scale(.75)}
+  26%{opacity:1;transform:scale(1.72)}
+  50%{opacity:1;transform:scale(1.22)}
+  100%{opacity:var(--rest);transform:none}
+}
+.pine.lit .starlight{animation:crown 1.38s ease-in-out 1.14s both}
+@keyframes crown{
+  0%,100%{opacity:.14;transform:none}
+  27%{opacity:.97;transform:scale(1.65)}
+  53%{opacity:.52;transform:scale(1.1)}
+  69%{opacity:.8;transform:scale(1.35)}
+}
+.pine.lit .twinkle{animation:shine .88s ease-in-out 1.28s both}
+.pine.lit .echo{animation-delay:1.55s}
+@keyframes shine{
+  0%{opacity:0;transform:rotate(-20deg) scale(.2)}
+  32%{opacity:1;transform:rotate(0) scale(1.6)}
+  100%{opacity:0;transform:rotate(24deg) scale(.15)}
+}
+.star-burst g:first-child{--x:-59px;--y:-43px;--delay:1.43s}
+.star-burst g:nth-child(2){--x:46px;--y:-56px;--delay:1.55s}
+.star-burst g:last-child{--x:57px;--y:27px;--delay:1.7s}
+.pine.lit .star-burst use{animation:scatter .78s ease-out var(--delay) both}
+@keyframes scatter{
+  0%{opacity:0;transform:scale(.2)}
+  40%{opacity:1;transform:translate(calc(var(--x) * .66),calc(var(--y) * .66)) scale(.76)}
+  100%{opacity:0;transform:translate(var(--x),var(--y)) scale(.12)}
+}
 .winter[inert] .pine *,body:has(dialog[open]) .pine *{animation-play-state:paused}
 .snowman{
-  position:absolute;right:-5.5%;bottom:2%;width:35.5%;aspect-ratio:720/788;
-  border-radius:40%;pointer-events:auto;user-select:none;touch-action:pan-y pinch-zoom;
-  /* Centering a control low on a sticky stage must not advance the story. */
-  scroll-margin-block-start:66svh;
+  right:-5.5%;bottom:2%;width:35.5%;aspect-ratio:720/788;border-radius:40%;
   --greeting:1.45s;--ease:cubic-bezier(.37,0,.2,1)
 }
 .snowman:before{
   content:"";position:absolute;left:2%;width:80%;height:12%;bottom:-3.5%;
   background:radial-gradient(ellipse closest-side,#2b231a54,transparent)
 }
-.snowman svg{pointer-events:none}
 .plush{width:100%;height:100%;overflow:visible;transform-origin:41% 97%}
 .head{transform-origin:303px 397px}
 .smile,.pixel-heart{opacity:0}
@@ -217,6 +254,8 @@ h1 span,.slide h2 span{display:block;white-space:nowrap}
 }
 body:has(dialog[open]) .snowman :is(.head,.smile){animation-play-state:paused}
 @media (prefers-reduced-motion:reduce){
+  .pine.lit .starlight,.pine.lit .twinkle{opacity:.9}
+  .pine.lit .lights use{transform:scale(1.2)}
   .snowman.happy :is(.smile,.pixel-heart){opacity:1}
 }
 .lens{clip-path:circle(65% at 50% 50%);isolation:isolate}

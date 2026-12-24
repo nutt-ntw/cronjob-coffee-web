@@ -54,7 +54,6 @@
   const cards=$('.cards'), selector=$('.selector'), rail=$('.rail'), labLink=$('.links a');
   const visual=$('.visual'), hardware=$('.hardware'), portal=$('.porthole'), sun=$('.sun');
   const winter=$('.winter'), snow=$('#snowfall'), snowfall=window.createSnowfall(snow);
-  const snowman=$('.snowman');
   const lens=$('.lens'), glass=$('.glass');
   const screen=$('.crt'), sculpture=$('#sculpture');
   const story=$('.story'), figure=$('.story figure'), shot=$('.shot'), photo=$('.story img');
@@ -74,19 +73,25 @@
   // The image and particle canvas share the centre of the glass on the product.
   const crt={x:.4735,y:.2455,width:.376};
   const handoffStart=.14, handoffEnd=.265, labAt=.548;
-  // A native button keeps keyboard activation separate from Enter-to-brew.
-  let greeting=0;
-  function rest(){
-    clearTimeout(greeting);
-    greeting=0;
-    snowman.classList.remove('happy');
+  // Each decoration can play independently. Timers also reset the still
+  // highlights used for reduced motion, where animationend never fires.
+  function winterAction(button,effect,duration){
+    let timer=0;
+    function reset(){
+      if(!timer)return;
+      clearTimeout(timer);
+      timer=0;
+      button.classList.remove(effect);
+    }
+    button.onclick=()=>{
+      if(position>.02 || winter.inert || timer)return;
+      button.classList.add(effect);
+      timer=setTimeout(reset,duration);
+    };
+    return reset;
   }
-  snowman.onclick=()=>{
-    if(position>.02 || winter.inert || greeting)return;
-    snowman.classList.add('happy');
-    // Reduced motion shows a still smile and heart for the same interval.
-    greeting=setTimeout(rest,1450);
-  };
+  const resetSnowman=winterAction($('.snowman'),'happy',1450);
+  const resetTree=winterAction($('.pine'),'lit',2550);
   $('#year').textContent=new Date().getFullYear();
   audio.onclick=()=>{
     const active=sound.enable(!sound.enabled);
@@ -551,9 +556,11 @@
     // The foreground toys leave the frame on the same camera path as the
     // machine. Drive this from progress so even a reversed swipe stays in sync.
     const exit=smooth(.01,.26,p);
-    // Keep the current pose through the fade, then retire the button.
-    if(winter.inert!==(exit===1))winter.inert=exit===1;
-    if(winter.inert && greeting)rest();
+    // Keep the current pose through the fade, then retire both buttons.
+    if(winter.inert!==(exit===1)){
+      winter.inert=exit===1;
+      if(winter.inert){resetSnowman();resetTree()}
+    }
     winter.style.opacity=1-exit;
     winter.style.visibility=exit===1?'hidden':'visible';
     winter.style.transform=exit?'scale('+(1+.46*exit)+')':'none';
