@@ -93,7 +93,41 @@
                   </div>
                 </div>
                 <div class="winter">
-                  <img class="pine" src="assets/pine.webp" alt="" width="480" height="720" draggable="false">
+                  <svg class="pine" viewBox="0 0 480 720" aria-hidden="true">
+                    <defs>
+                      <radialGradient id="candlelight">
+                        <stop stop-color="#fffbd5"/>
+                        <stop offset=".2" stop-color="#ffda75" stop-opacity=".9"/>
+                        <stop offset=".48" stop-color="#ffad37" stop-opacity=".36"/>
+                        <stop offset="1" stop-color="#ffad37" stop-opacity="0"/>
+                      </radialGradient>
+                      <g id="bulb">
+                        <circle r="43" fill="url(#candlelight)"/>
+                        <circle r="6.5" fill="#fffde5"/>
+                      </g>
+                      <path id="glint" fill="#fffef1" d="M0-40C4-7 6-4 32 0C6 4 4 7 0 40C-4 7-6 4-32 0C-6-4-4-7 0-40Z"/>
+                    </defs>
+                    <image href="assets/pine.webp" width="480" height="720"/>
+                    <!-- Alternate the light across tiers, including the three gold beads. -->
+                    <g class="lights">
+                      <use href="#bulb" x="196" y="210"/>
+                      <use href="#bulb" x="237" y="397"/>
+                      <use href="#bulb" x="366" y="548"/>
+                    </g>
+                    <g class="lights">
+                      <use href="#bulb" x="240" y="213"/>
+                      <use href="#bulb" x="284" y="363"/>
+                      <use href="#bulb" x="177" y="514"/>
+                    </g>
+                    <g class="lights">
+                      <use href="#bulb" x="267" y="265"/>
+                      <use href="#bulb" x="186" y="368"/>
+                      <use href="#bulb" x="236" y="551"/>
+                    </g>
+                    <circle class="starlight" cx="237" cy="99" r="119" fill="url(#candlelight)"/>
+                    <g transform="translate(202 65)"><use class="twinkle" href="#glint"/></g>
+                    <g transform="translate(314 88) scale(.66)"><use class="twinkle echo" href="#glint"/></g>
+                  </svg>
                   <button class="snowman" type="button" aria-label="ทักทายสโนว์แมน">
                     <svg class="plush" viewBox="0 0 720 788" aria-hidden="true">
                       <defs>

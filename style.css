@@ -136,8 +136,25 @@ h1 span,.slide h2 span{display:block;white-space:nowrap}
   position:absolute;inset:0;transform-origin:47.35% 24.55%;pointer-events:none;
   background:radial-gradient(ellipse 9% 1.8% at 10.5% 93%,#2b231a52,transparent)
 }
-.winter img{position:absolute;height:auto;user-select:none}
-.pine{width:31%;left:-5%;bottom:4.4%}
+.pine{position:absolute;width:31%;height:auto;left:-5%;bottom:4.4%;overflow:visible;user-select:none}
+/* Keep a little warmth between peaks. Only the reflections move on the star. */
+.lights{opacity:.65;animation:fairy-lights 3.2s ease-in-out infinite}
+.lights + .lights{animation-duration:3.9s;animation-delay:-1.7s}
+.lights + .lights + .lights{animation-duration:2.9s;animation-delay:-2.35s}
+@keyframes fairy-lights{0%,100%{opacity:.32}48%{opacity:.98}}
+.starlight{opacity:.25;animation:star-glow 5.6s ease-in-out infinite}
+.twinkle{
+  opacity:0;transform-box:fill-box;transform-origin:center;
+  animation:star-glint 5.6s ease-in-out .1s infinite
+}
+.twinkle.echo{animation-delay:.34s}
+@keyframes star-glow{0%,24%,100%{opacity:.14}9%{opacity:.54}}
+@keyframes star-glint{
+  0%,16%,100%{opacity:0;transform:rotate(-16deg) scale(.2)}
+  5%{opacity:1;transform:rotate(0) scale(1)}
+  15%{opacity:0;transform:rotate(18deg) scale(.2)}
+}
+.winter[inert] .pine *,body:has(dialog[open]) .pine *{animation-play-state:paused}
 .snowman{
   position:absolute;right:-5.5%;bottom:2%;width:35.5%;aspect-ratio:720/788;
   border-radius:40%;pointer-events:auto;user-select:none;touch-action:pan-y pinch-zoom;
