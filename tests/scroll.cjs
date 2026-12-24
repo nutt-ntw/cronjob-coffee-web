@@ -80,7 +80,11 @@ function browser({ fps, reduced }, start = 0, h = height, width = 1320, hash = '
     scrollTo(x, top) { writes++; move(typeof x === 'object' ? x.top : top); },
     coffeeSound: { tick: noop, enter: noop, morph: noop },
     createMachine: (el, audio, pref, drinks) => ({ render() { renders++; }, cancel: noop, brew: noop, drink: () => drinks[0] }),
-    createRoastCloud: () => ({ render(value) { shape = value; renders++; } })
+    createRoastCloud: () => ({ render(value) { shape = value; renders++; } }),
+    createSnowfall: () => ({ resize: noop, render(now, still) {
+      assert.equal(still, reduced, 'snow ignored motion preference');
+      renders++;
+    } })
   };
   function resize(nextHeight, scrollFirst = false) {
     h = nextHeight;
@@ -250,6 +254,11 @@ function suite(fps, reduced = false) {
       if (native) assert.equal(writes, initial, 'app took over native scrolling');
       assert.equal(!!page.node('.stage').inert, expected >= story, 'offscreen stage focusability');
       if (expected >= latte) checkStoryLanding(page, expected >= story);
+      if (!expected || expected >= bean) {
+        const toys = page.node('.winter').style;
+        assert.equal(toys.visibility, expected ? 'hidden' : 'visible', 'holiday decorations on wrong scene');
+        assert.equal(Number(toys.opacity), expected ? 0 : 1, 'holiday decorations left mid-transition');
+      }
       const i = stops.indexOf(expected);
       if (i >= 0) {
         assert.equal(page.chapters[i].attributes['aria-pressed'], 'true');

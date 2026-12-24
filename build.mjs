@@ -14,7 +14,7 @@ const css = read('style.css').replace(/url\((assets\/fonts\/[\w-]+\.woff2)\)/g,
 const licenses = ['mono','noto-thai','nunito'].map(f=>read('assets/fonts/LICENSE-'+f+'.txt')).join('\n');
 const bundle = [];
 page = page.replace('<link rel="stylesheet" href="style.css">',()=>'<style>\n'+css+'\n</style>')
-  .replace(/<script defer src="([\w-]+\.js)"><\/script>/g,(_,name)=>{
+  .replace(/^[ \t]*<script defer src="([\w-]+\.js)"><\/script>\r?\n/gm,(_,name)=>{
     bundle.push(read(name));
     return '';
   })

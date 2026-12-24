@@ -1,5 +1,21 @@
 # CronJob Coffee
 
+## Christmas Edition
+
+สร้างด้วย ImageGen ในตัวบนพื้นหลังโปร่งใส แล้วแปลงเป็น WebP สำหรับหน้าเว็บและไฟล์ออฟไลน์
+
+### [Snowman](../assets/snowman.webp)
+
+Use case: product-mockup
+Asset type: an isolated Christmas mascot as a transparent PNG for the website of CronJob Coffee.
+A single irresistibly cute LITTLE SNOWMAN, as a beautifully crafted tactile 3D collectible figurine. Only this snowman holding a little coffee cup. Two round puffy snowballs made of snowy white fuzzy needle-felt wool, a very large head almost as wide as the plump body, glossy dark small round bead eyes with tiny catchlights, tufts of subtly blushing peach-pink cheeks, a small orange conical carrot nose pointing to viewer's left and a sweet curved smiling stitched mouth. A soft ruby red knitted Santa hat with a fluffy ivory rolled brim and one floppy tip to viewer's RIGHT with a white fluffy ball, a snug dark evergreen knitted scarf with a tiny ivory stripe and two tidy short tails to viewer's right. Two round small red mitten hands hugging one clearly visible tiny warm cream takeaway coffee cup with a dark brown lid and a kraft coffee sleeve with one dark brown coffee bean symbol, in front of his tummy. One little dark brown button visible on bottom of belly. Charming, simple, extremely legible at 140px.
+Full body, complete character viewed from the front turned a little toward the left, the head tilting just a little, clear crisp silhouette, no cropping. Shot like a high-end physical product on an 80mm lens, slightly above eye-level, gentle softbox lighting from upper left, subtle soft shadows on right and an extremely short translucent contact shadow right underneath. Fill the frame with a small clear margin on all sides. Transparent background, including around pompom and bottom. No graphic white border, no scenery, no floor, no other props, no text, no letters, no sparkles, no backdrop, no snowflakes.
+
+### [Tree](../assets/pine.webp)
+
+Use case: product-mockup
+Asset type: isolated Christmas tree figurine on a truly transparent background for a tabletop Christmas diorama. A single very cute, small, hand crafted, dark evergreen needle-felt wool miniature Christmas tree. It is a charming plump conical tree made of three tiered layers with gently sculpted scalloped branches. Subtle fluffy tufts of snow-white wool rest on the tips of the green branches. Decorated simply with 6 tiny red wool baubles, a few tiny golden baubles and a single large chunky golden yellow metallic five point dimensional star on top. Short tiny exposed base made from a natural wood disk. Tactile realistic felt fibre texture. No other props and nothing around it. Clear iconic silhouette, minimal details and legible at 100 pixels. Full object with small margin, tall portrait composition with the tree about 60 percent as wide as it is tall. Photoreal luxury catalog photography on 80mm lens, almost eye-level from slightly above, gentle softbox lighting from upper left and soft shadows on right, a very short translucent neutral contact shadow immediately underneath the base. All background completely transparent. No floor, no scenes, no falling snowflakes, no text, no outline, no sticker border, no gifts, no people or hands, no other objects.
+
 ## [Studio](studio.png)
 
 แก้จากภาพ Brew Machine ด้วย ImageGen ในตัวเพื่อใช้กับพื้นหลังโปร่งใส

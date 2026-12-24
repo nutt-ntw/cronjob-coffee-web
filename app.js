@@ -53,6 +53,7 @@
   const stage=$('.stage'), journey=$('.journey'), intro=$('.intro'), hud=$('.hud');
   const cards=$('.cards'), selector=$('.selector'), rail=$('.rail'), labLink=$('.links a');
   const visual=$('.visual'), hardware=$('.hardware'), portal=$('.porthole'), sun=$('.sun');
+  const winter=$('.winter'), snow=$('#snowfall'), snowfall=window.createSnowfall(snow);
   const lens=$('.lens'), glass=$('.glass');
   const screen=$('.crt'), sculpture=$('#sculpture');
   const story=$('.story'), figure=$('.story figure'), shot=$('.shot'), photo=$('.story img');
@@ -299,7 +300,7 @@
     const label=i===0?'ดูวิธีเตรียมช็อต':i===1?'ดูอเมริกาโน่':
       current===i&&inLab&&pageY()<=range+1?'กลับไปดูแก้วนี้':'ดูแก้วนี้ใน Brew Lab';
     showSlip(s.name,
-      (printedAt?'<p class="brewed">ชงเสร็จแล้ว</p>':'')+
+      (printedAt?'<p class="brewed">ชงเสร็จแล้ว · Merry Christmas!</p>':'')+
       '<div class="recipe-notes">'+(s.price?'<span class="price">฿'+s.price+'</span>':'')+
       '<p>'+s.label+'</p><p>'+s.detail+'</p><p>'+s.recipe+'</p></div>'+
       '<button class="order highlight" data-scene="'+destinationIndex+'">'+label+' <svg class="arrow"><use href="#arrow"/></svg></button>'+
@@ -370,6 +371,7 @@
     viewportHeight=window.innerHeight;
     const maxY=document.documentElement.scrollHeight-viewportHeight;
     h=stage.clientHeight;
+    snowfall.resize(stage.clientWidth,h);
     range=Math.max(1,journey.offsetHeight-h);
     unit=range/total;
     stops=[0,...scenes.map((_,i)=>(first+i)*unit),
@@ -483,6 +485,7 @@
     reveal(mast,1-depart,-16*depart);
     reveal(rail,1-depart,18*depart);
     reveal(cards,1-depart,-24*depart);
+    snow.style.setProperty('--scene-opacity',1-depart);
     art.style.transform=p===0?'none':move(dx*shift,dy*shift+dip,retreat);
     sculpture.style.transform=p===0?'none':'scale('+(1-.33*smooth(0,.34,p))+')';
     // Expose the espresso through dark glass instead of double-exposing
@@ -531,6 +534,13 @@
     const iris=smooth(0,.173,p);
     const transfer=smooth(handoffStart,handoffEnd,p);
     const tone=smooth(.54,.805,p);
+    // The foreground toys leave the frame on the same camera path as the
+    // machine. Drive this from progress so even a reversed swipe stays in sync.
+    const exit=smooth(.01,.26,p);
+    winter.style.opacity=1-exit;
+    winter.style.visibility=exit===1?'hidden':'visible';
+    winter.style.transform=exit?'scale('+(1+.46*exit)+')':'none';
+    snow.style.setProperty('--snow-opacity',1-.78*smooth(.05,.55,p));
     lens.style.clipPath='circle('+mix(65,45.1,iris)+'% at 50% 50%)';
     sun.style.transform='scale('+(1+.036*iris)+')';
     hardware.style.transform='translate3d('+x*center+'%,'+y*center+'%,0) scale('+zoom+')';
@@ -673,9 +683,12 @@
     // The page reads and scrolls natively after the last drink. Do not keep
     // painting an offscreen canvas; scroll/navigation will request a frame.
     if(landed && !glide && !gesture && !pendingBrew)return;
+    if(lastStory<.31)snowfall.render(now,still);
     mx=still?0:mix(mx,tx,1-Math.exp(-dt*8));
     my=still?0:mix(my,ty,1-Math.exp(-dt*8));
-    if(still?!inLab:position<first*handoffEnd)machine.render(now,mx,my,tracking);
+    if(still?!inLab:position<first*handoffEnd){
+      machine.render(now,mx,my,tracking,still?1:1-smooth(0,first*handoffStart,position));
+    }
     if((still?inLab:position>first*handoffStart) && lastStory<.31 && (moved||!still)){
       cloud.render(shape,still?0:now/1000,mx,my,velocity);
     }

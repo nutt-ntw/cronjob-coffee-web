@@ -38,15 +38,25 @@ window.createMachine = function createMachine(hero, sound, reduced, drinks, onBr
    pix(x+1,y,2,1,col);pix(x+4,y,2,1,col);pix(x,y+1,7,2,col);
    for(let i=1;i<=3;i++)pix(x+i,y+i+2,7-i*2,1,col)
   }
-  function drawCup(t,p,done){
+  function santaHat(){
+    const red='#f64441', trim='#fff6de';
+    pix(16,3,8,1,red);pix(14,4,12,2,red);
+    pix(13,6,10,2,red);pix(12,8,12,2,red);
+    pix(25,5,3,2,red);pix(27,6,2,2,red);
+    pix(12,10,12,2,trim);pix(11,11,14,1,trim);
+    pix(27,7,3,3,trim);pix(26,8,5,1,trim);
+  }
+  function drawCup(t,p,done,hat){
    ctx.clearRect(0,0,420,336);ctx.save();
    const jiggle=p>0&&p<1?Math.round(Math.sin(t*48)*2):0;
    ctx.translate(jiggle,Math.round(Math.sin(t*2.8)*4));
    const dark='#211b17', shade=pale[selection];
    if(p<=0){
-     for(let k=0;k<3;k++){
+     // Restore the original steam before the cup hands off to the 3D scene.
+     if(hat>0){ctx.globalAlpha=hat;santaHat()}
+     for(let k=0;hat<1&&k<3;k++){
        for(let i=0;i<6;i++){
-         ctx.globalAlpha=.34+i*.12;
+         ctx.globalAlpha=(1-hat)*(.34+i*.12);
          pix(14+k*5+Math.round(Math.sin(k*1.5+t*3+i*1.1)),4+i,2);
        }
      }
@@ -68,6 +78,7 @@ window.createMachine = function createMachine(hero, sound, reduced, drinks, onBr
    pix(13,20,2,1,'#f99b83');pix(25,20,2,1,'#f99b83');
    if(p<=0 || done){
      for(const [x,y,k] of [[6,15,0],[31,7,1.8],[36,23,3.6]]){
+       ctx.globalAlpha=(p<=0 && x===31)?1-hat:1;
        let r=1+Math.round(Math.sin(t*2.1+k)*.97);
        pix(x-r,y,r*2+1,1,shade);pix(x,y-r,1,r*2+1,shade)
      }
@@ -118,7 +129,7 @@ window.createMachine = function createMachine(hero, sound, reduced, drinks, onBr
     onBrewed(drinks[selection],printedAt);
   }
 
-  function render(now,x,y,tracking=false) {
+  function render(now,x,y,tracking=false,hat=1) {
     // Idle pixels change discretely, independently of the scroll animation.
     if(!tracking && start===null && now-lastFrame<60 && !reduced.matches) return;
     lastFrame=now;
@@ -127,7 +138,7 @@ window.createMachine = function createMachine(hero, sound, reduced, drinks, onBr
     const elapsed=start===null?0:(now-start)/1000;
     const p=start===null?0:reduced.matches||ready?1:Math.min(1,elapsed/config.duration);
     if(ready && (elapsed>config.duration+2.6 || reduced.matches)) start=null;
-    drawCup(t,p,ready&&p===1);
+    drawCup(t,p,ready&&p===1,hat);
     const pour=p>.21&&p<.9?Math.min(1,(p-.21)*18,(.9-p)*15):0;
     stream.style.transform='scale('+(.92+Math.sin(t*30)*.1)+','+pour+')';
     pool.style.transform='scale('+(ready?1:Math.min(1,Math.max(0,(p-.26)*1.62)))+')';
