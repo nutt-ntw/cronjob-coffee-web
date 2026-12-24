@@ -15,7 +15,7 @@ const noop = () => {};
 function browser({ fps, reduced }, start = 0, h = height, width = 1320, hash = '') {
   const dt = 1000 / fps, frames = new Map(), timers = new Map(), nodes = new Map(), listeners = {};
   let now = 1000, id = 0, y = start, pending = false, writes = 0, shape = 0;
-  let story = storyAt(h, reduced), renders = 0, measure;
+  let story = storyAt(h, reduced), renders = 0, measure, push = 0;
   function listen(type, fn) { (listeners[type] ??= []).push(fn); }
   // The source and target of the transition come from independent, pinned
   // layout boxes. Use a horizontal journey on desktop and a vertical one on mobile.
@@ -69,7 +69,7 @@ function browser({ fps, reduced }, start = 0, h = height, width = 1320, hash = '
   const location = { hash };
   function updateURL(state, title, url) { location.hash = url && url.includes('#') ? '#' + url.split('#')[1] : ''; }
   const win = {
-    document, get innerHeight() { return h; }, innerWidth: width, location,
+    document, innerHeight: h, innerWidth: width, location,
     history: { pushState: updateURL, replaceState: updateURL },
     performance: { now: () => now }, addEventListener: listen,
     matchMedia: q => ({ matches: reduced && q.includes('prefers-reduced-motion'), addEventListener: noop }),
@@ -82,20 +82,25 @@ function browser({ fps, reduced }, start = 0, h = height, width = 1320, hash = '
     scrollTo(x, top) { writes++; move(typeof x === 'object' ? x.top : top); },
     coffeeSound: { tick: noop, enter: noop, morph: noop },
     createMachine: (el, audio, pref, drinks) => ({ render() { renders++; }, cancel: noop, brew: noop, drink: () => drinks[0] }),
-    createRoastCloud: () => ({ render(value) { shape = value; renders++; } }),
+    createRoastCloud: () => ({ render(value, time, x, y, closeup) { shape = value; push = closeup; renders++; } }),
     createSnowfall: () => ({ resize: noop, render(now, still) {
       assert.equal(still, reduced, 'snow ignored motion preference');
       renders++;
     } })
   };
   function resize(nextHeight, scrollFirst = false) {
-    h = nextHeight;
+    h = win.innerHeight = nextHeight;
     story = storyAt(h, reduced);
     move(y);
     // A shorter document can clamp scrollY before ResizeObserver fires.
     if (scrollFirst && pending) { pending = false; fire('scroll'); }
     fire('resize');
     measure();
+  }
+  // The browser toolbar can collapse while the layout keeps its 100svh height.
+  function resizeViewport(nextHeight) {
+    win.innerHeight = nextHeight;
+    fire('resize');
   }
   function wait(ms, sample) {
     const end = now + ms;
@@ -134,8 +139,8 @@ function browser({ fps, reduced }, start = 0, h = height, width = 1320, hash = '
   win.window = win;
   app.runInNewContext(win);
   wait(250);
-  return { node, wait, move, fire, wheel, trackpad, key, resize, links, location, document, chapters: node('.chapters').children,
-    get renders() { return renders; },
+  return { node, wait, move, fire, wheel, trackpad, key, resize, resizeViewport, links, location, document, chapters: node('.chapters').children,
+    get renders() { return renders; }, get push() { return push; },
     get y() { return y; }, get writes() { return writes; }, get shape() { return shape; } };
 }
 
@@ -169,7 +174,8 @@ function checkStoryLanding(page, reading) {
       assert.equal(Number(style(sel).opacity), 1, sel + ' faded after reversal');
       assert.equal(style(sel).transform, 'none', sel + ' displaced after reversal');
     }
-    assert.equal(style('#sculpture').transform, 'none', 'Latte still scaled down');
+    assert.equal(page.push, 0, 'Latte camera still zoomed');
+    assert.equal(Number(style('#sculpture').opacity), 1, 'Latte missing after reversal');
   }
 }
 
@@ -200,7 +206,7 @@ function storyFrame(page) {
     size *= Number(values[3]);
   }
   assert.ok(Number.isFinite(x + y + size) && size > 0, 'invalid aperture geometry');
-  return { x, y, size, photo, title };
+  return { x, y, size, photo, title, push:page.push };
 }
 
 function checkStoryMotion(page, sign, reduced, interrupt) {
@@ -229,6 +235,7 @@ function checkStoryMotion(page, sign, reduced, interrupt) {
   });
   if (interrupt) assert.ok(reversed, 'missed crossfade');
   else if (!reduced) {
+    assert.ok(samples.some(frame => frame.push > .4 && frame.push < .9), 'missing 3D approach to the rim');
     for (const key of ['photo', 'title']) {
       const values = samples.map(s => sign > 0 ? s[key] : 1 - s[key]);
       assert.ok(values.some(n => n > .1 && n < .9), 'no transition for ' + key);
@@ -339,6 +346,68 @@ function suite(fps, reduced = false) {
   test('one pixel', 0, p => p.wheel(1), 0);
   test('five pixels', 0, p => p.wheel(5), 0);
   test('small reverse noise', grind, p => p.wheel(-5), grind);
+  function swipe(p, ...offsets) {
+    const start = p.y;
+    p.fire('touchstart', { touches: [{clientY: 500}] });
+    for (const offset of offsets) {
+      p.move(start + offset);
+      p.wait(50);
+    }
+    p.fire('touchend', { touches: [] });
+  }
+  for (const [from, to] of [[0, bean], [latte, story], [story, latte]]) {
+    const sign = Math.sign(to - from);
+    test('12px swipe from ' + from, from,
+      p => swipe(p, sign * 6, sign * 12, sign * 9), to, { width: 390 });
+    test('finger drift on release from ' + from, from,
+      p => swipe(p, sign * 120, sign * 110), to, { width: 390 });
+    test('deliberate reversal from ' + from, from,
+      p => swipe(p, sign * 120, sign * 108), from, { width: 390 });
+  }
+  if (!reduced) {
+    test('resume a glide after slight touch drift', latte, p => {
+      p.wheel(12);
+      p.wait(320);
+      swipe(p, -10);
+    }, story, { width: 390 });
+    for (const [from, to] of [[0, bean], [latte, story]]) {
+      test('toolbar collapses mid-swipe from ' + from, from, p => {
+        const control = boot(from, height, 390);
+        for (const page of [control, p]) {
+          page.fire('touchstart', { touches: [{clientY: 500}] });
+          const steps = fps / 5;
+          for (let i = 1; i <= steps; i++) {
+            page.move(from + 300 * i / steps);
+            if (page === p && i === steps) page.resizeViewport(height + 64);
+            page.wait(1000 / fps);
+          }
+          page.fire('touchend', { touches: [] });
+        }
+        if (from === latte) assert.deepEqual(storyFrame(p), storyFrame(control), 'photo jumped');
+        else assert.equal(p.node('.winter').style.opacity, control.node('.winter').style.opacity, 'tree jumped');
+      }, to, { width: 390 });
+    }
+  }
+  for (const [from, to] of [[americano, latte], [latte, americano]]) {
+    test('keep name and price together from ' + from, from, p => {
+      const slides = p.node('.cards').children;
+      assert.match(slides[2].innerHTML, /Americano.*฿55/);
+      assert.match(slides[3].innerHTML, /Latte.*฿65/);
+      p.wheel(Math.sign(to - from) * 12);
+      let faded = false;
+      p.wait(1600, () => {
+        for (const [i, slide] of slides.entries()) {
+          if (slide.style.visibility !== 'visible' || !Number(slide.style.opacity)) continue;
+          assert.equal(p.chapters[i].attributes['aria-pressed'], 'true', 'stale drink or price');
+          if (Number(slide.style.opacity) < 1) faded = true;
+        }
+      });
+      assert.equal(faded, !reduced, 'unexpected drink transition');
+      const target = slides[stops.indexOf(to)];
+      assert.equal(target.style.visibility, 'visible');
+      assert.equal(Number(target.style.opacity), 1);
+    }, to, { width: 390 });
+  }
   test('trackpad stroke', 0, p => { for (let i = 0; i < 4; i++) p.wheel(6); }, bean);
   test('ordinary wheel', grind, p => p.wheel(320), americano);
   test('interrupt and reverse', 0, p => { p.wheel(320); p.wait(200); p.wheel(-320); }, 0);

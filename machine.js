@@ -71,7 +71,7 @@ window.createMachine = function createMachine(hero, sound, reduced, drinks, onBr
    pix(10,12,20,10);pix(11,22,18,2);pix(13,24,14,1);
    pix(30,13,4,2);pix(33,14,2,6);pix(31,19,3,2);pix(30,20,2,2);
    pix(12,13,16,1,dark);pix(8,26,24,1);pix(10,27,20,1);
-   const blink=t%4.65>4.43;
+   const blink=t%6>5.78;
    if(done){for(let i of [14,23]){pix(i,18,1,1,dark);pix(i+1,17,2,1,dark);pix(i+3,18,1,1,dark)}}
    else for(let x of [15,23])pix(x+gazeX,blink?19:16+gazeY,2,blink?1:3,dark);
    pix(18,20,1,1,dark);pix(21,20,1,1,dark);pix(19,21,2,1,dark);
@@ -79,7 +79,7 @@ window.createMachine = function createMachine(hero, sound, reduced, drinks, onBr
    if(p<=0 || done){
      for(const [x,y,k] of [[6,15,0],[31,7,1.8],[36,23,3.6]]){
        ctx.globalAlpha=(p<=0 && x===31)?1-hat:1;
-       let r=1+Math.round(Math.sin(t*2.1+k)*.97);
+       let r=1+Math.round(Math.sin(t*1.6+k)*.97);
        pix(x-r,y,r*2+1,1,shade);pix(x,y-r,1,r*2+1,shade)
      }
    }

@@ -24,12 +24,12 @@ window.createRoastCloud = function createRoastCloud(canvas) {
       rect(10,12,20,10); rect(11,22,18,2); rect(13,24,14,1);
       rect(30,13,4,2); rect(33,14,2,6); rect(31,19,3,2); rect(30,20,2,2);
       rect(12,13,16,1,0); rect(8,26,24,1); rect(10,27,20,1);
-      const blink=t%4.65>4.43;
+      const blink=t%6>5.78;
       for(const x of [15,23]) rect(round(x+px),blink?19:round(16+py),2,blink?1:3,0);
       rect(18,20,1,1,0); rect(21,20,1,1,0); rect(19,21,2,1,0);
       rect(13,20,2,1,2); rect(25,20,2,1,2);
       for(const [x,y,k] of [[6,15,0],[31,7,1.8],[36,23,3.6]]) {
-        const r=1+round(sin(t*2.1+k)*.97);
+        const r=1+round(sin(t*1.6+k)*.97);
         rect(x-r,y,r*2+1,1,1); rect(x,y-r,1,r*2+1,1);
       }
     }
@@ -681,6 +681,8 @@ void main(){
         }
         const z0=ca*z-sa*x;
         const u=cx+scale*(ca*x+sa*z),v=cy-scale*(cb*y-sb*z0),d=sb*y+cb*z0;
+        // The close-up can move the foot of the glass outside the depth grid.
+        if(u<0||u>=1||v<0||v>=1){projected[k+3]=-1;continue}
         const cell=floor(v*96)*96+floor(u*96);
         projected[k]=u*size;projected[k+1]=v*size;projected[k+2]=d;projected[k+3]=cell;
         paint[k]=local;paint[k+1]=flux;paint[k+3]=weight;
@@ -692,7 +694,7 @@ void main(){
         const x=projected[k],y=projected[k+1],cell=projected[k+3];
         // A 96² cell already covers several dots. Expanding this footprint
         // across adjacent cells would cut gaps between the ice and the rim.
-        if(depth[cell]-projected[k+2]>.091+.094*sweep)continue;
+        if(cell<0||depth[cell]-projected[k+2]>.091+.094*sweep)continue;
         const src=opening||paint[k]>seeds[k+1]?b:a;
         const nx=ca*src[q+3]+sa*src[q+5],h=ca*src[q+5]-sa*src[q+3];
         const ny=cb*src[q+4]-sb*h,nz=sb*src[q+4]+cb*h;
@@ -835,7 +837,7 @@ void main(){
     if(x>1-edge)return 1-(1-x)*(1-x)/(2*edge*(1-edge));
     return (x-edge*.5)/(1-edge);
   }
-  function render(position,time=0,px=0,py=0,velocity=0){
+  function render(position,time=0,px=0,py=0,push=0){
     if(!size)resize();
     if(!size)return;
     const pos=min(lastShape,max(0,position)),start=min(lastShape-1,floor(pos)),end=start+1;
@@ -850,11 +852,17 @@ void main(){
     const turn=start===0 ? .64*smooth(sat((pos-.25)/.26))*(1-smooth(sat((pos-.51)/.48))) : sweep*.15;
     const bean=start===0?t:start===1?f:0;
     const idle=.076*sin(time*.73)*(1-bean)+.22*sin(time*.47)*bean;
-    const a=(yaw[start]*f+yaw[end]*t)*px*lift+idle*strength+turn;
-    const b=lift*(incline[start]*f+incline[end]*t-(tilt[start]*f+tilt[end]*t)*py)+.021*sin(time)*strength;
+    // Approach the rim in 3D before the photo takes over. Settle gaze and
+    // pitch at the crema so reversing a swipe retraces the same close-up.
+    const a=((yaw[start]*f+yaw[end]*t)*px*lift+idle*strength+turn)*(1-push)+1.16*push;
+    const b=(lift*(incline[start]*f+incline[end]*t-(tilt[start]*f+tilt[end]*t)*py)+.021*sin(time)*strength)*(1-push)+.26*push;
+    const framing=.456-.14*max(0,b-.344)-.023*sweep*lift-.047*strength+(start===0 ? .034*lift*(1-t) : 0);
     last={start,t,time,px,py,ca:cos(a),sa:sin(a),cb:cos(b),sb:sin(b),
-      scale:.456-.14*max(0,b-.344)-.023*sweep*lift-.047*strength+(start===0 ? .034*lift*(1-t) : 0),
-      cx:.5-.01*strength, cy:.5+.01*sin(time*1.35)*strength+(1-lift)*round(sin(time*2.8)*4)/420,
+      // Match the photographed cup's off-centre lip as the straw turns
+      // into line with the stream. Keep all 3D points on the original mesh.
+      scale:framing*(1-push)+.90*push,
+      cx:.5-.01*strength-.05*push,
+      cy:.5+.54*push+.01*sin(time*1.35)*strength*(1-push)+(1-lift)*round(sin(time*2.8)*4)/420,
       vapor:start===3?1-smooth(sat(t/.32)):end===3?smooth(sat((t-.79)/.21)):0,
       opacity:start===0?1-smooth(sat((t-.015)/.097)):0};
     renderer.draw(last);

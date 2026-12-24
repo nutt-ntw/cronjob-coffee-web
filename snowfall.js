@@ -27,7 +27,7 @@ window.createSnowfall = function createSnowfall(canvas) {
     ctx.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);
     ctx.lineCap='round';
     frozen=false;
-    const count=Math.max(42,Math.min(210,Math.round(w*h/5200)));
+    const count=Math.max(32,Math.min(160,Math.round(w*h/6800)));
     flakes.length=Math.min(flakes.length,count);
     for(let i=flakes.length;i<count;i++){
       const star=i%19===2, depth=star ? .65+Math.random()*.35:Math.random();

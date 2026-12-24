@@ -60,7 +60,7 @@
   const mast=$('.mast'), art=$('.art'), nextButton=$('#next');
   const schedule=story.querySelector('.eyebrow span');
   const storyLines=[
-    ['.eyebrow',0],['h2',.045],['.prose',.112],['.menu-open',.175],['.visit',.175]
+    ['.eyebrow',0],['h2',.025],['.prose',.065],['.menu-open',.09],['.visit',.09]
   ].map(([selector,delay])=>({el:story.querySelector(selector),delay}));
   const receipt=$('#receipt'), content=$('.receipt-content'), audio=$('#sound');
   const toggle=$('.mobile-menu'), dropdown=$('#mobile-nav');
@@ -123,20 +123,21 @@
   const pageY=()=>Math.max(0,window.scrollY);
   const storyStart=()=>stops[stops.length-1];
 
-  function destination(y,start,velocity){
+  // A short swipe and a reversal need the same 12 CSS pixels. Round away
+  // subpixel differences between a chapter's position and native scrollY.
+  const deliberate=distance=>Math.round(Math.abs(distance))>=12;
+  function destination(y,{start,peak}){
     if(y>=storyStart()-1)return y;
     const index=stops.findIndex(stop=>stop>=y);
     if(index<=0)return 0;
     const a=stops[index-1], b=stops[index];
-    // Count a small deliberate stroke or a quicker flick, but ignore a
-    // resting finger's jitter. Hysteresis near a landing is independent.
-    const threshold=clamp(.018*h,12,16)-3*smooth(.28,1.35,Math.abs(velocity));
     const margin=clamp(.06*h,24,54);
     // A short intentional swipe completes one scene. When a longer fling
     // already passed a stop, choose the closest one without skipping ahead.
     // A second swipe can start a few pixels before the previous landing.
-    if(start>=a-margin && start<=b+margin && Math.abs(y-clamp(start,a,b))>=threshold){
-      return y>start?b:a;
+    const stroke=clamp(peak,a,b)-clamp(start,a,b);
+    if(start>=a-margin && start<=b+margin && deliberate(stroke)){
+      return stroke>0?b:a;
     }
     return y-a<b-y?a:b;
   }
@@ -199,9 +200,13 @@
       const origin=Math.min(prev,storyStart());
       if(!gesture)gesture={start:origin,peak:origin};
       const {start,peak}=gesture;
-      const dir=Math.sign(peak-start);
-      if(dir*(y-peak)<-9){gesture.start=peak;gesture.velocity=0}
-      if(dir===0 || dir*(y-peak)>0 || gesture.start===peak)gesture.peak=y;
+      // Keep the furthest point through small finger drift at release.
+      const change=Math.sign(peak-start)*(y-peak);
+      if(change<0 && deliberate(change)){
+        gesture.start=peak;
+        gesture.peak=y;
+        gesture.velocity=0;
+      }else if(change>=0)gesture.peak=y;
       const ms=clamp(now-(gesture.time??(now-16)),6,120);
       const instant=clamp((y-origin)/ms,-4,4);
       gesture.velocity=mix(gesture.velocity??instant,instant,1-Math.exp(-ms/42));
@@ -450,86 +455,72 @@
     point(e);
   });
 
-  // A heading leaves while the previous details are still legible. Derive
-  // every line from the same camera clock so a reversal rewinds the stagger.
-  const introRows=['h1','.tagline','.actions'].map(s=>intro.querySelector(s));
-  const copyRows=slides.map(el=>[
-    ['.kind',0],['h2',.012],['.notes',.132],['.recipe-line',.198]
-  ].map(([selector,lag])=>({el:el.querySelector(selector),lag})));
   function reveal(el,alpha,dy=0,dx=0){
     el.style.opacity=alpha;
     el.style.transform=dx||dy?'translate3d('+dx+'px,'+dy+'px,0)':'none';
   }
   function updateCopy(u,still){
     const progress=clamp(u/first);
-    const home=still?!inLab:progress<.72;
+    const home=still?Number(!inLab):1-smooth(.29,labAt,progress);
     intro.style.visibility=home?'visible':'hidden';
-    if(home)introRows.forEach((el,i)=>{
-      const fade=still?0:smooth(.35,.585,progress-.045*i);
-      reveal(el,1-fade,-20*fade);
-    });
+    reveal(intro,home,-14*(1-home));
+    // The name, tasting notes and price belong to a single object. Swap
+    // objects at zero opacity, on the same frame as the chapter indicator.
     for(let i=0;i<slides.length;i++){
-      const distance=u-first-i, el=slides[i];
-      const enabled=still?inLab&&current===i:distance>-.6&&distance<.68;
-      if(!enabled){
+      const el=slides[i];
+      if(!inLab || i!==current){
         el.style.visibility='hidden';
+        el.style.opacity=0;
         continue;
       }
-      el.style.visibility='visible';
-      el.style.opacity=1;
-      for(const line of copyRows[i]){
-        // Title and label travel as one group, then notes and action.
-        const lag=line.lag;
-        const enter=still?1:smooth(.41+lag,.66+lag,1+distance);
-        const exit=still?0:smooth(.24+lag,.47+lag,distance);
-        reveal(line.el,enter*(1-exit),20*(1-enter-exit));
-      }
+      const d=u-first-i;
+      const entering=i===0 && d<0;
+      const alpha=still?1:entering?smooth(labAt,.80,progress):1-smooth(.22,.5,Math.abs(d));
+      el.style.visibility=alpha?'visible':'hidden';
+      reveal(el,alpha,-Math.sign(d)*14*(1-alpha));
     }
   }
 
-  // The final drink and photograph share an aperture, not two separate
-  // scroll animations. The same projection runs in reverse when swiping up.
+  // Both layers use the same moving window, in either swipe direction.
+  const uiExit=.23, glassExit=.47;
   let lastStory=-1;
   function composeStory(p){
     if(p===lastStory&&!refresh)return;
     lastStory=p;
     const {w,height,diameter,dx,dy}=frame;
-    const depart=smooth(0,.31,p);
-    const shift=smooth(.075,.85,p);
-    const expand=smooth(.31,.88,p);
-    const develop=smooth(.18,.465,p);
-    const retreat=1-.135*smooth(0,.45,p);
-    const dip=h*.044*Math.sin(Math.PI*shift);
+    const depart=smooth(0,uiExit,p);
+    const shift=smooth(.06,.89,p);
+    const expand=smooth(.51,.91,p);
+    const develop=smooth(.31,.60,p);
+    const lensScale=1+.04*smooth(.07,.53,p);
     const full=p===1;
     const move=(x,y,scale)=>'translate3d('+x+'px,'+y+'px,0) scale('+scale+')';
 
-    // Fade the UI away from the centre, keep the moving lens opaque until
-    // the photo fills it, then stop drawing the particle canvas entirely.
-    reveal(mast,1-depart,-16*depart);
-    reveal(rail,1-depart,18*depart);
-    reveal(cards,1-depart,-24*depart);
+    reveal(mast,1-depart,-10*depart);
+    reveal(rail,1-depart,10*depart);
+    reveal(cards,1-depart,-14*depart);
     snow.style.setProperty('--scene-opacity',1-depart);
-    art.style.transform=p===0?'none':move(dx*shift,dy*shift+dip,retreat);
-    sculpture.style.transform=p===0?'none':'scale('+(1-.33*smooth(0,.34,p))+')';
-    // Expose the espresso through dark glass instead of double-exposing
-    // the iced drink and the ceramic cup. The rim outlasts the particles.
-    sculpture.style.opacity=1-smooth(.095,.31,p);
-    art.style.opacity=1-smooth(.36,.5,p);
+    art.style.transform=shift?move(dx*shift,dy*shift,lensScale):'none';
+    // Keep the coffee-coloured backing behind the shot until the rim
+    // starts to open. The 3D camera moves toward the ice in render().
+    sculpture.style.opacity=1-smooth(.275,glassExit,p);
+    art.style.opacity=1-smooth(.49,.625,p);
     stage.style.visibility=full?'hidden':'visible';
     story.style.visibility=develop?'visible':'hidden';
     story.inert=!full;
     // In the rest pose the photograph is plain CSS, with no mask or zoom.
     // Clip a square out of its centre to match the incoming round window.
     if(develop){
-      const scale=mix(.902*box.width*retreat/diameter,1,expand);
+      const scale=mix(.902*box.width*lensScale/diameter,1,expand);
       const insetY=(height-diameter)*.5*(1-expand);
       const insetX=(w-diameter)*.5*(1-expand);
       const radius=mix(diameter/2,16,expand);
       shot.style.opacity=develop;
-      const left=dx*(shift-1), top=dy*(shift-1)+dip;
+      const left=dx*(shift-1), top=dy*(shift-1);
       shot.style.transform=full?'none':move(left,top,scale);
       shot.style.clipPath=full?'none':'inset('+insetY+'px '+insetX+'px round '+radius+'px)';
-      photo.style.transform=full?'none':move(0,height*.07*(1-expand),1+.28*(1-expand));
+      const pullBack=1-smooth(.44,.95,p);
+      photo.style.transform=pullBack?move(0,height*.025*pullBack,1+.19*pullBack):'none';
       // Keep the typesetting outside the moving edge, even on landscape
       // phones and wide tablets where the final frame is nearly square.
       const stacked=Math.abs(dy)>Math.abs(dx);
@@ -537,7 +528,7 @@
       const pushY=!stacked||full?0:Math.max(0,top+(height/2-insetY)*scale-height/2);
       schedule.style.transform=pushX?'translateX('+(-pushX)+'px)':'none';
       for(const {el,delay} of storyLines){
-        const a=smooth(.56+delay,.81+delay,p);
+        const a=smooth(.67+delay,.91+delay,p);
         reveal(el,a,pushY+14*(1-a),pushX);
       }
     }
@@ -614,7 +605,7 @@
   function follow(target,dt) {
     if(glide)return travel(glide,dt);
     const d=target-position;
-    if(refresh||reduced.matches||Math.abs(d)<.000075){
+    if(reduced.matches||Math.abs(d)<.000075){
       speed=0;
       return target;
     }
@@ -652,10 +643,10 @@
     trackScroll();
     let y=lastY;
     if(gesture && !touching && !dragging && now>=gesture.until){
-      const resume=gesture.resume!=null && Math.abs(y-gesture.start)<10;
+      const resume=gesture.resume!=null && !deliberate(gesture.peak-gesture.start);
       const idle=now-(gesture.time??now);
       const velocity=(gesture.velocity||0)*Math.exp(-Math.max(0,idle-85)/100);
-      const end=resume?gesture.resume:destination(y,gesture.start,velocity);
+      const end=resume?gesture.resume:destination(y,gesture);
       const focus=resume?gesture.focus:null;
       gesture=null;
       if(end>1)pendingBrew=null;
@@ -663,13 +654,14 @@
     }
     const target=glide?glide.to:clamp(y+(gesture?.cameraGap||0),0,storyStart())/unit;
     const still=reduced.matches;
+    const initial=!lastTime;
     const dt=clamp((now-lastTime)/1000,0,.065);
     lastTime=now;
     const before=position;
     let focus;
-    // Direct navigation from outside the final scene can skip the lab.
-    // A fast fling from Latte still gets the continuous reveal.
-    if(!glide && y>=storyStart()-1 && position<total-.05){
+    // Restore the initial chapter immediately. Later geometry refreshes
+    // (including a collapsing browser toolbar) keep the camera velocity.
+    if(!glide && (initial || (y>=storyStart()-1 && position<total-.05))){
       position=target;
       speed=0;
     }else position=follow(target,dt);
@@ -686,7 +678,6 @@
         glide=null;
       }
     }
-    const velocity=clamp((position-before)*.11/Math.max(dt,.001),-1,1);
     const reading=y>=storyStart()-1;
     const landed=reading && (still || position*unit>=storyStart()-1);
     const moved=refresh||before!==position||landed!==(lastStory===1);
@@ -700,7 +691,7 @@
       const fraction=clamp((position*unit-range)/(storyStart()-range));
       composeStory(still||landed ? Number(landed) : fraction);
     }
-    const controlsHidden=lastStory>=.31;
+    const controlsHidden=lastStory>=uiExit;
     if(stage.inert!==controlsHidden)stage.inert=controlsHidden;
     if(focus)focus.focus({preventScroll:true});
     if(pendingBrew&&y<2&&position<.07){
@@ -711,14 +702,14 @@
     // The page reads and scrolls natively after the last drink. Do not keep
     // painting an offscreen canvas; scroll/navigation will request a frame.
     if(landed && !glide && !gesture && !pendingBrew)return;
-    if(lastStory<.31)snowfall.render(now,still,1-smooth(0,.26,position/first));
+    if(lastStory<uiExit)snowfall.render(now,still,1-smooth(0,.26,position/first));
     mx=still?0:mix(mx,tx,1-Math.exp(-dt*8));
     my=still?0:mix(my,ty,1-Math.exp(-dt*8));
     if(still?!inLab:position<first*handoffEnd){
       machine.render(now,mx,my,tracking,still?1:1-smooth(0,first*handoffStart,position));
     }
-    if((still?inLab:position>first*handoffStart) && lastStory<.31 && (moved||!still)){
-      cloud.render(shape,still?0:now/1000,mx,my,velocity);
+    if((still?inLab:position>first*handoffStart) && lastStory<glassExit && (moved||!still)){
+      cloud.render(shape,still?0:now/1000,mx,my,smooth(.09,glassExit,lastStory));
     }
     if(!still || glide || (gesture&&!touching&&!dragging))request();
   }

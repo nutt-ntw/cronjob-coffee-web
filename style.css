@@ -145,15 +145,15 @@ h1 span,.slide h2 span{display:block;white-space:nowrap}
 .pine{width:31%;aspect-ratio:2/3;left:-5%;bottom:4.4%;border-radius:50% 50% 20% 20% / 65% 65% 15% 15%}
 .pine svg{width:100%;height:100%;overflow:visible}
 /* Keep a little warmth between peaks. Only the reflections move on the star. */
-.lights{--rest:.32;opacity:.65;animation:fairy-lights 3.2s ease-in-out infinite}
-.lights + .lights{--rest:.96;animation-duration:3.9s;animation-delay:-1.7s}
-.lights + .lights + .lights{--rest:.48;animation-duration:2.9s;animation-delay:-2.35s}
+.lights{--rest:.32;opacity:.65;animation:fairy-lights 4.2s ease-in-out infinite}
+.lights + .lights{--rest:.96;animation-duration:5.1s;animation-delay:-2.22s}
+.lights + .lights + .lights{--rest:.48;animation-duration:3.8s;animation-delay:-3.08s}
 @keyframes fairy-lights{0%,100%{opacity:.32}48%{opacity:.98}}
 /* Leave a quiet beat between the tap finale and the next ambient glint. */
-.starlight{opacity:.25;transform-box:fill-box;transform-origin:center;animation:star-glow 5.6s ease-in-out -2.55s infinite}
+.starlight{opacity:.25;transform-box:fill-box;transform-origin:center;animation:star-glow 7.2s ease-in-out -2.55s infinite}
 .twinkle{
   opacity:0;transform-box:fill-box;transform-origin:center;
-  animation:star-glint 5.6s ease-in-out -2.45s infinite
+  animation:star-glint 7.2s ease-in-out -2.45s infinite
 }
 .twinkle.echo{animation-delay:-2.21s}
 @keyframes star-glow{0%,24%,100%{opacity:.14}9%{opacity:.54}}
@@ -211,8 +211,8 @@ h1 span,.slide h2 span{display:block;white-space:nowrap}
 .pixel-heart{position:absolute;right:4%;top:-14%;width:17%;color:var(--fire)}
 
 /* The scarf stays put when the snowman looks up. */
-.winter:not([inert]) .head{animation:peek 10s var(--ease) .45s infinite}
-.winter:not([inert]) .smile{animation:blink 10s ease .45s infinite}
+.winter:not([inert]) .head{animation:peek 13s var(--ease) .45s infinite}
+.winter:not([inert]) .smile{animation:blink 13s ease .45s infinite}
 @keyframes peek{
   0%,18%,100%{transform:none}
   6%,9%{transform:rotate(-9deg)}
@@ -283,7 +283,7 @@ body:has(dialog[open]) .snowman :is(.head,.smile){animation-play-state:paused}
 .hud{justify-content:center;gap:24px}
 .hud:before,.hud:after{content:"";background:var(--line);height:1px;flex:1}
 .dive{min-height:44px;gap:12px}
-.dive .arrow{color:var(--fire);animation:scroll-hint 2.2s cubic-bezier(.42,0,.25,1) infinite}
+.dive .arrow{color:var(--fire);animation:scroll-hint 2.9s cubic-bezier(.42,0,.25,1) infinite}
 .hud[inert] .dive .arrow,body:has(dialog[open]) .dive .arrow{animation-play-state:paused}
 /* Move vertically in page coordinates, independent of the SVG's rotation
    and the existing hover transform. Let the arrow rest between gestures. */
@@ -312,11 +312,13 @@ body:has(dialog[open]) .snowman :is(.head,.smile){animation-play-state:paused}
 #next.to-story span{display:block}
 #next.to-story svg{rotate:90deg}
 
-#story{display:flow-root;position:relative;overflow-anchor:none;pointer-events:none}
+/* Keep the photo's centre stable as the mobile browser toolbar retracts.
+   Reserve any extra visible height after the composition. */
+#story{display:flow-root;position:relative;overflow-anchor:none;pointer-events:none;padding-bottom:calc(100dvh - 100svh)}
 #story:after{content:"";display:block;height:100svh}
 .story{
   position:sticky;top:0;margin-top:-100svh;visibility:hidden;
-  min-height:100svh;min-height:100dvh;
+  min-height:100svh;
   padding:clamp(32px,7svh,100px) var(--edge);
   display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:min(7vw,128px);
   align-items:center
@@ -415,15 +417,25 @@ dialog::backdrop{background:#090800a3;}
   #mobile-nav>*+*{border-top:1px solid #fff3}
   .hud{gap:16px}
   .dive{font-size:13px}
-  .kind em{display:none}
 }
 @media (max-width:740px), (orientation:landscape) and (max-height:530px){
-  .chapters{display:none}
-  .mobile-current{display:flex;gap:3px;align-items:flex-start;flex-direction:column}
-  .mobile-current strong{font-size:16px;font-weight:600}
+  .chapters,.kind em{display:none}
+  .mobile-current{display:flex}
+  /* Retain the name in the live announcement without repeating the heading. */
+  .mobile-current strong{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .mobile-current .counter{color:var(--fire)}
+  .track{position:static;flex:1;margin-inline:16px;height:2px}
   .arrows{gap:8px}
   .arrows button{width:44px;height:44px}
+  /* Only the arrow and its caption change when the next scene is Our Story. */
+  .arrows #next{position:relative;width:44px;padding:0}
+  #next svg{transition:rotate .28s ease}
+  #next span{
+    display:block;position:absolute;bottom:calc(100% + 4px);left:50%;translate:-50% 0;
+    font:650 12px/1.25 var(--type);white-space:nowrap;color:var(--ink);pointer-events:none;
+    opacity:0;transform:translateY(4px);transition:opacity .2s,transform .24s
+  }
+  #next.to-story span{opacity:1;transform:none}
 }
 @media (max-width:460px) and (orientation:portrait) {
   h1{font-size:min(17.8vw,8.1svh);line-height:.94}
@@ -448,7 +460,6 @@ dialog::backdrop{background:#090800a3;}
   h1{font-size:min(10vw,8svh)}
   .tagline{margin-top:1.2svh}
   .actions{margin-top:2.5svh}
-  .mobile-current{gap:0}
   .notes{font-size:14px}
   .recipe-line{margin-top:1.3svh}
 }
@@ -481,11 +492,16 @@ dialog::backdrop{background:#090800a3;}
   .recipe-notes{margin:12px 0;padding:12px 0;font-size:15px}
   .recipe-notes p+p{margin-top:10px}
 }
-@media (orientation:portrait) and (max-height:700px){
-  .story{gap:16px;padding-block:20px}
-  .story figure{height:30svh}
-  .story p{font-size:14px}
-  .story h2{font-size:min(8vw,5svh)}
+@media (orientation:portrait) and (max-width:460px){
+  /* Keep both the pour and the terminal mark in view on shorter phones. */
+  .story figure,.story-copy{width:min(100%,max(248px,46svh))}
+  .story figure{height:min(92vw,clamp(35svh,52svh - 108px,39svh))}
+  .story img{object-position:50% 46%}
+}
+@media (orientation:portrait) and (max-height:540px){
+  .story{padding-block:12px;gap:12px}
+  .story h2{margin-block:8px}
+  .story p+p,.story .text-link{margin-top:4px}
 }
 @media (orientation:landscape) and (max-height:550px){
   .story{gap:4vw;padding-block:24px}
